@@ -1,5 +1,8 @@
 package com.example.slx.sample
 
+import com.hchen.hooktool.kt.MissingPolicy
+import com.hchen.hooktool.kt.argOrNull
+import com.hchen.hooktool.kt.hook
 import com.hchen.superlyricx.plugin.api.AppHookContext
 import com.hchen.superlyricx.plugin.api.AppHookPlugin
 import com.hchen.superlyricx.plugin.api.LyricFormatHint
@@ -9,46 +12,71 @@ import com.hchen.superlyricx.plugin.api.TimeoutPolicy
 /**
  * Sample [AppHookPlugin] executed inside a declared music app process (e.g. Apple Music / Spotify).
  *
- * Demonstrates:
- * - Lazy host-provided DexKit (`context.dexKit`) with zero overhead when unused.
- * - Holding SuperLyricX's core pipeline while waiting for an asynchronous in-app lyric callback,
- *   with automatic fallback to core on timeout or miss.
- * - Submitting parsed/raw TTML lyrics to SuperLyricX (SuperLyricX remains the sole publisher).
+ * Unified Hook writing convention:
+ * - Always write hooks directly with **HookTool 4.0 DSL** (`hook(...)`, `Reflect.*`, `HookFactory`),
+ *   keeping plugin code concise and consistent with SuperLyricX core.
+ * - **Zero DexKit required** for unobfuscated / stable classes!
+ * - Use lazy `context.dexKit` ONLY when locating obfuscated class/method descriptors, then still
+ *   install the hook through HookTool 4.0 (`hook(method) { ... }`).
  */
 class SampleAppHookPlugin : AppHookPlugin {
 
     override fun onHookPackage(context: AppHookContext) {
         context.logger.i("SampleAppHookPlugin initialized in ${context.packageName} (${context.processName})")
 
-        // Example: Lazy DexKit lookup (only loads libdexkit.so when `open()` is actually called)
-        // context.dexKit.open(context.applicationInfo.sourceDir).use { bridge ->
-        //     val method = bridge.findMethod { ... }.singleOrNull()
-        //     ...
-        // }
+        // 1. Direct bare HookTool 4.0 DSL hook (no DexKit wrapper needed!)
+        hook("com.example.music.LyricController", context.appClassLoader) {
+            onMissing(MissingPolicy.IGNORE)
 
-        // Example usage inside your hooked callback:
-        // 1) When track starts loading lyrics asynchronously in the music app:
-        //    context.bridge.holdTrack(context.packageName, timeoutMs = 3500L, TimeoutPolicy.FALLBACK_TO_CORE)
+            method("onTrackChanged", String::class.java) {
+                before {
+                    // Hold SuperLyricX core briefly while waiting for the music app's own lyric callback.
+                    // If the timeout expires without a submission, core automatically falls back.
+                    context.bridge.holdTrack(
+                        packageName = context.packageName,
+                        timeoutMs = 3_500L,
+                        timeoutPolicy = TimeoutPolicy.FALLBACK_TO_CORE,
+                    )
+                }
+            }
+
+            method("onLyricPayload", String::class.java) {
+                after {
+                    val rawTtml = argOrNull<String>(0)
+                    val meta = context.bridge.currentTrack() ?: return@after
+                    if (rawTtml.isNullOrBlank()) {
+                        if (context.config.getBoolean("fallback_to_core", true)) {
+                            context.bridge.releaseToCore(context.packageName)
+                        }
+                        return@after
+                    }
+                    // Submit to SuperLyricX coordinator (SuperLyricX remains the sole publisher!)
+                    context.bridge.submitRawLyric(
+                        packageName = context.packageName,
+                        rawText = rawTtml,
+                        format = LyricFormatHint.TTML,
+                        meta = meta,
+                        options = SubmitOptions(
+                            enableCoreOffsetCalibration = context.config.getBoolean("enable_core_calibration", false),
+                            sourceLabel = "Sample TTML",
+                        ),
+                    )
+                }
+            }
+        }
+
+        // 2. Optional: Only when target classes/methods are obfuscated, locate via lazy DexKit
+        //    and hook the located Method with HookTool 4.0:
         //
-        // 2) When the music app receives TTML / LRC lyrics:
-        //    val meta = context.bridge.currentTrack() ?: return
-        //    context.bridge.submitRawLyric(
-        //        packageName = context.packageName,
-        //        rawText = ttmlXml,
-        //        format = LyricFormatHint.TTML,
-        //        meta = meta,
-        //        options = SubmitOptions(enableCoreOffsetCalibration = false, sourceLabel = "Apple TTML"),
-        //    )
-        //
-        // 3) If the music app reports no lyrics for this track and user enabled fallback:
-        //    if (context.config.getBoolean("fallback_to_core", true)) {
-        //        context.bridge.releaseToCore(context.packageName)
-        //    }
-        @Suppress("UNUSED_VARIABLE")
-        val unusedHint = LyricFormatHint.TTML
-        @Suppress("UNUSED_VARIABLE")
-        val unusedOptions = SubmitOptions()
-        @Suppress("UNUSED_VARIABLE")
-        val unusedPolicy = TimeoutPolicy.FALLBACK_TO_CORE
+        // context.dexKit.open(context.applicationInfo.sourceDir).use { bridge ->
+        //     val targetMethod = bridge.findMethod { ... }
+        //         .singleOrNull()
+        //         ?.getMethodInstance(context.appClassLoader)
+        //     if (targetMethod != null) {
+        //         hook(targetMethod) {
+        //             after { ... }
+        //         }
+        //     }
+        // }
     }
 }

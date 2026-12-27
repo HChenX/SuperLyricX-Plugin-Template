@@ -30,3 +30,14 @@ jobs:
           files: |
             build/outputs/slxp/*.slxp
             build/outputs/slxp/*.sha256
+      - name: Notify SuperLyricX-Plugins Index Hub (optional instant sync)
+        if: startsWith(github.ref, 'refs/tags/') && secrets.SLX_INDEX_DISPATCH_TOKEN != ''
+        env:
+          DISPATCH_TOKEN: ${{ secrets.SLX_INDEX_DISPATCH_TOKEN }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          curl -fsSL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${DISPATCH_TOKEN}" \
+            https://api.github.com/repos/SuperLyricX-Plugins/submission/dispatches \
+            -d "{\"event_type\":\"plugin-released\",\"client_payload\":{\"repo\":\"${REPO_NAME}\"}}"
