@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 HChenX
+ *
+ * Licensed under the MIT License. See LICENSE in the project root for details.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package com.example.slx.sample
 
 import com.hchen.hooktool.kt.MissingPolicy

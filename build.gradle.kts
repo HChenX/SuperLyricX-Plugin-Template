@@ -191,3 +191,97 @@ tasks.register<PackageSlxpTask>("packageSlxp") {
     minApi.set(30)
     outputDir.set(layout.buildDirectory.dir("outputs/slxp"))
 }
+
+abstract class PluginLicenseHeaderTask : DefaultTask() {
+    companion object {
+        private val EXISTING_LICENSE_BLOCK = Regex(
+            """\A(?:\uFEFF)?/\*[\s\S]*?(?:SPDX-License-Identifier|Copyright\s*\([cC]\))[\s\S]*?\*/[ \t]*\r?\n+""",
+        )
+    }
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sourceFiles: ConfigurableFileCollection
+
+    @get:Input
+    abstract val headerText: Property<String>
+
+    @get:Input
+    abstract val checkOnly: Property<Boolean>
+
+    @TaskAction
+    fun run() {
+        val canonicalHeader = headerText.get().replace("\r\n", "\n").trimEnd()
+        val isCheckOnly = checkOnly.get()
+        val files = sourceFiles.files.filter { it.isFile }.sortedBy { it.path }
+
+        val violations = mutableListOf<File>()
+        var updatedCount = 0
+
+        for (file in files) {
+            val raw = file.readText(Charsets.UTF_8)
+            val lineSep = if (raw.contains("\r\n")) "\r\n" else "\n"
+            val normalized = raw.removePrefix("\uFEFF").replace("\r\n", "\n")
+
+            if (normalized.startsWith("$canonicalHeader\n\n")) {
+                continue
+            }
+            if (isCheckOnly) {
+                violations.add(file)
+                continue
+            }
+            val body = EXISTING_LICENSE_BLOCK.replaceFirst(normalized, "").trimStart('\n')
+            val newContent = "$canonicalHeader\n\n$body".replace("\n", lineSep)
+            file.writeText(newContent, Charsets.UTF_8)
+            updatedCount++
+        }
+
+        if (isCheckOnly) {
+            if (violations.isNotEmpty()) {
+                val list = violations.joinToString("\n") { "  - ${it.path}" }
+                throw GradleException(
+                    "Missing or mismatched license header in ${violations.size} file(s):\n$list\n" +
+                        "Run './gradlew applyLicenseHeaders' to add or update headers automatically.",
+                )
+            }
+            logger.lifecycle("Verified license headers on ${files.size} source file(s).")
+        } else {
+            logger.lifecycle("Updated license headers on $updatedCount / ${files.size} source file(s).")
+        }
+    }
+}
+
+private val defaultTemplateLicenseHeader = """
+/*
+ * Copyright (c) 2026 HChenX
+ *
+ * Licensed under the MIT License. See LICENSE in the project root for details.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+""".trimIndent()
+
+val pluginSourceFiles = fileTree(layout.projectDirectory.dir("src")) {
+    include("**/*.kt", "**/*.java")
+}
+
+val applyLicenseHeadersTask = tasks.register<PluginLicenseHeaderTask>("applyLicenseHeaders") {
+    group = "formatting"
+    description = "Automatically adds or updates SPDX copyright headers on plugin Java/Kotlin sources."
+    sourceFiles.from(pluginSourceFiles)
+    headerText.set(defaultTemplateLicenseHeader)
+    checkOnly.set(false)
+}
+
+val checkLicenseHeadersTask = tasks.register<PluginLicenseHeaderTask>("checkLicenseHeaders") {
+    group = "verification"
+    description = "Verifies that plugin Java/Kotlin sources carry the expected SPDX copyright header."
+    mustRunAfter(applyLicenseHeadersTask)
+    sourceFiles.from(pluginSourceFiles)
+    headerText.set(defaultTemplateLicenseHeader)
+    checkOnly.set(true)
+}
+
+tasks.matching { it.name == "check" }.configureEach {
+    dependsOn(checkLicenseHeadersTask)
+}

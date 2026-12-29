@@ -26,3 +26,11 @@ The output `.slxp` archive and `.sha256` checksum are written to `build/outputs/
 
 5. Test locally in SuperLyricX via **Plugins -> Top-right `+` (Import `.slxp`)**.
 6. Push a Git tag (e.g. `git tag v1.0.0 && git push --tags`) to publish your GitHub Release — `SuperLyricX-Plugins/submission` automatically validates and updates `index.json`!
+
+## License & Automatic Copyright Headers
+
+- This template repository is licensed under the **[MIT License](./LICENSE)**.
+- Plugins created from this template are free to use any open-source license you prefer (MIT, Apache-2.0, GPL-3.0, etc.) — update `LICENSE` and `defaultTemplateLicenseHeader` in `build.gradle.kts` accordingly.
+- Automatic copyright header tasks are built in:
+  - `./gradlew applyLicenseHeaders` — inserts or updates the SPDX copyright header across all `.kt`/`.java` files under `src/`.
+  - `./gradlew checkLicenseHeaders` — verifies all source files carry the expected header (also runs as part of `./gradlew check`).
