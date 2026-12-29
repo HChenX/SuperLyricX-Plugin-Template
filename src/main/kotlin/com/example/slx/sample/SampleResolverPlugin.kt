@@ -28,8 +28,18 @@ import com.hchen.superlyricx.plugin.api.TrackResolveContext
  */
 class SampleResolverPlugin : LyricResolverPlugin {
 
+    @Volatile
+    private var pluginContext: ResolverPluginContext? = null
+
     override fun onLoad(context: ResolverPluginContext) {
+        pluginContext = context
         context.logger.i("SampleResolverPlugin loaded on host v${context.hostVersionCode}")
+    }
+
+    override fun onAppHookMessage(packageName: String, action: String, payload: String) {
+        // HYBRID plugins can receive song IDs / metadata forwarded from their AppHookPlugin via
+        // `context.bridge.sendToResolver(...)` and perform network fetches cleanly inside `:plugin`.
+        pluginContext?.logger?.d("Received app-hook message from $packageName: action=$action")
     }
 
     override fun resolve(context: TrackResolveContext): ResolveResult {
