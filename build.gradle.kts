@@ -53,6 +53,10 @@ abstract class PackageSlxpTask : DefaultTask() {
     abstract val extraJars: ConfigurableFileCollection
 
     @get:Optional
+    @get:InputFile
+    abstract val iconFile: RegularFileProperty
+
+    @get:Optional
     @get:InputDirectory
     abstract val assetsDir: DirectoryProperty
 
@@ -131,9 +135,11 @@ abstract class PackageSlxpTask : DefaultTask() {
             entries[dex.name] = dex.readBytes()
         }
 
+        val explicitIcon = iconFile.orNull?.asFile
         val iconWebp = File(manifestFile.get().asFile.parentFile, "icon.webp")
         val iconPng = File(manifestFile.get().asFile.parentFile, "icon.png")
         when {
+            explicitIcon != null && explicitIcon.isFile -> entries[explicitIcon.name] = explicitIcon.readBytes()
             iconWebp.isFile -> entries["icon.webp"] = iconWebp.readBytes()
             iconPng.isFile -> entries["icon.png"] = iconPng.readBytes()
         }
@@ -183,6 +189,12 @@ tasks.register<PackageSlxpTask>("packageSlxp") {
     manifestFile.set(layout.projectDirectory.file("slxp-plugin-manifest.json"))
     aarFile.set(layout.buildDirectory.file("outputs/aar/${project.name}-release.aar"))
     extraJars.from(slxpBundle)
+    val rootIconWebp = layout.projectDirectory.file("icon.webp")
+    val rootIconPng = layout.projectDirectory.file("icon.png")
+    when {
+        rootIconWebp.asFile.isFile -> iconFile.set(rootIconWebp)
+        rootIconPng.asFile.isFile -> iconFile.set(rootIconPng)
+    }
     val assetsFolder = layout.projectDirectory.dir("src/main/assets")
     if (assetsFolder.asFile.isDirectory) {
         assetsDir.set(assetsFolder)
