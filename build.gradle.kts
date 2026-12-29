@@ -31,7 +31,7 @@ val slxpBundle = configurations.create("slxpBundle") {
 
 dependencies {
     // Provided by SuperLyricX host at runtime (never bundled into .slxp)
-    compileOnly("com.github.HChenX.SuperLyricX:plugin-api:1.0.0")
+    compileOnly("com.github.HChenX:SuperLyricX:1.0.0")
     compileOnly("com.github.HChenX.HookTool:hooktool-kt:4.0.0")
     compileOnly("com.github.HChenX.HookTool:hooktool-xposed:4.0.0")
     compileOnly("io.github.libxposed:api:102.0.0")
