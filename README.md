@@ -5,6 +5,10 @@ Official `.slxp` plugin development template for [SuperLyricX](https://github.co
 ## Core Principles
 
 - **Unified HookTool 4.0 Toolchain**: Write hooks directly using `HookTool 4.0` DSL (`hook(...) { method(...) { before/after } }`, `Reflect.*`, `HookFactory`) — **no DexKit wrapper required** for unobfuscated classes! Use `context.dexKit` ONLY when locating obfuscated descriptors, then still hook via HookTool 4.0.
+- **Strict Kind Boundaries & Decoupled `APP_HOOK` Auto-Hold**:
+  - **`APP_HOOK`**: Runs only inside target music app processes (`entries.resolver` is disallowed). Pure `APP_HOOK` plugins can declare `appHookPolicy` in `slxp-plugin-manifest.json` (and/or call `context.bridge.setAutoHoldPolicy(...)` dynamically) so SuperLyricX holds its built-in online/audio search on track switch without needing a companion `RESOLVER` class.
+  - **`RESOLVER`**: Runs only inside SuperLyricX's isolated `:plugin` process with zero LSPosed scopes (`entries.appHook`, `appHookPolicy`, and hook-only permissions `HOOK_TARGET_APP` / `DEXKIT` are strictly forbidden).
+  - **`HYBRID`**: Use only when a plugin genuinely needs both in-app hooks and an independent isolated resolver.
 - **Explicit Scope Declaration**: Every plugin (both `APP_HOOK`/`HYBRID` and `RESOLVER`) **must** declare non-empty `targetPackages` in `slxp-plugin-manifest.json`.
   - For `APP_HOOK`/`HYBRID`: list concrete music app packages; SuperLyricX proactively prompts the user and uses libxposed 102 `requestScope` on install/enable, and automatically calls `removeScope` (reference-counted) on disable/uninstall.
   - For `RESOLVER`: list concrete packages or `["*"]`; SuperLyricX checks conflicts without requesting LSPosed hook scopes.

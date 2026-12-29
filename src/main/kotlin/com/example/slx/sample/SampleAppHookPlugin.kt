@@ -32,6 +32,16 @@ class SampleAppHookPlugin : AppHookPlugin {
     override fun onHookPackage(context: AppHookContext) {
         context.logger.i("SampleAppHookPlugin initialized in ${context.packageName} (${context.processName})")
 
+        // Pure APP_HOOK plugins can configure automatic track-switch core hold directly without
+        // needing a companion RESOLVER class (overrides static manifest appHookPolicy dynamically).
+        val fallback = context.config.getBoolean("fallback_to_core", true)
+        context.bridge.setAutoHoldPolicy(
+            packageName = context.packageName,
+            enabled = true,
+            timeoutMs = 3_500L,
+            timeoutPolicy = if (fallback) TimeoutPolicy.FALLBACK_TO_CORE else TimeoutPolicy.STAY_SILENT,
+        )
+
         // 1. Direct bare HookTool 4.0 DSL hook (no DexKit wrapper needed!)
         hook("com.example.music.LyricController", context.appClassLoader) {
             onMissing(MissingPolicy.IGNORE)

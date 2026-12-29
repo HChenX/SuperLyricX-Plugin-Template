@@ -16,6 +16,11 @@
     "appHook": "com.example.slx.sample.SampleAppHookPlugin",
     "resolver": "com.example.slx.sample.SampleResolverPlugin"
   },
+  "appHookPolicy": {
+    "holdOnTrackSwitch": true,
+    "holdTimeoutMs": 3500,
+    "timeoutPolicy": "FALLBACK_TO_CORE"
+  },
   "permissions": [
     "HOOK_TARGET_APP",
     "SUBMIT_LYRIC",
