@@ -19,7 +19,8 @@ Official `.slxp` plugin development template for [SuperLyricX](https://github.co
 
 1. Request your org repository via [SuperLyricX-Plugins/submission](https://github.com/SuperLyricX-Plugins/submission) (or click **Use this template** for local experiments).
 2. Edit `slxp-plugin-manifest.json` (`id` must match your org repo name, e.g., `com.example.slx.applemusic`, and declare non-empty `targetPackages`).
-3. Implement `AppHookPlugin` (with HookTool 4.0 DSL) and/or `LyricResolverPlugin` under `src/main/kotlin/`.
+3. Add a matching `## [<version>]` section in `CHANGELOG.md` for every release (`./gradlew packageSlxp` enforces that `CHANGELOG.md` contains a non-empty entry matching `manifest.version` so stale release notes are never published, and automatically populates the GitHub Release body + in-app update dialog).
+4. Implement `AppHookPlugin` (with HookTool 4.0 DSL) and/or `LyricResolverPlugin` under `src/main/kotlin/`.
 4. Build your `.slxp` package:
 
 ```bash
