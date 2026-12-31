@@ -12,7 +12,7 @@ Official `.slxp` plugin development template for [SuperLyricX](https://github.co
 - **Explicit Scope Declaration**: Every plugin (both `APP_HOOK`/`HYBRID` and `RESOLVER`) **must** declare non-empty `targetPackages` in `slxp-plugin-manifest.json`.
   - For `APP_HOOK`/`HYBRID`: list concrete music app packages; SuperLyricX proactively prompts the user and uses libxposed 102 `requestScope` on install/enable, and automatically calls `removeScope` (reference-counted) on disable/uninstall.
   - For `RESOLVER`: list concrete packages or `["*"]`; SuperLyricX checks conflicts without requesting LSPosed hook scopes.
-- **Organic Engine Interaction & Single Publisher**: Plugins never publish directly to `SuperLyricApi` v3/v4. Plugins submit lyrics (`submitLyric`/`submitRawLyric`), hold tracks (`holdTrack`), borrow core online lookup (`fetchOnlineLyrics`), opt into core offset calibration, or delegate back to core (`Proceed`/`releaseToCore`), while SuperLyricX arbitrates and remains the sole publisher.
+- **Organic Engine Interaction & Single Publisher**: Plugins never publish directly to `SuperLyricApi`. Plugins submit lyrics (`submitLyric`/`submitRawLyric`), hold tracks (`holdTrack`), borrow core online lookup (`fetchOnlineLyrics`), opt into core offset calibration, or delegate back to core (`Proceed`/`releaseToCore`), while SuperLyricX arbitrates and remains the sole publisher.
 - **Zero-PR Organization Publishing**: Submit a one-time onboarding issue at [SuperLyricX-Plugins/submission](https://github.com/SuperLyricX-Plugins/submission) to receive your dedicated repository `SuperLyricX-Plugins/<plugin-id>` with `maintain` permissions. Every GitHub Release containing a `.slxp` asset is indexed automatically!
 
 ## Quick Start
@@ -21,7 +21,7 @@ Official `.slxp` plugin development template for [SuperLyricX](https://github.co
 2. Edit `slxp-plugin-manifest.json` (`id` must match your org repo name, e.g., `com.example.slx.applemusic`, and declare non-empty `targetPackages`).
 3. Add a matching `## [<version>]` section in `CHANGELOG.md` for every release (`./gradlew packageSlxp` enforces that `CHANGELOG.md` contains a non-empty entry matching `manifest.version` so stale release notes are never published, and automatically populates the GitHub Release body + in-app update dialog).
 4. Implement `AppHookPlugin` (with HookTool 4.0 DSL) and/or `LyricResolverPlugin` under `src/main/kotlin/`.
-4. Build your `.slxp` package:
+5. Build your `.slxp` package:
 
 ```bash
 ./gradlew packageSlxp
@@ -29,8 +29,8 @@ Official `.slxp` plugin development template for [SuperLyricX](https://github.co
 
 The output `.slxp` archive and `.sha256` checksum are written to `build/outputs/slxp/`.
 
-5. Test locally in SuperLyricX via **Plugins -> Top-right `+` (Import `.slxp`)**.
-6. Push a Git tag (e.g. `git tag v1.0.0 && git push --tags`) to publish your GitHub Release — `SuperLyricX-Plugins/submission` automatically validates and updates `index.json`!
+6. Test locally in SuperLyricX via **Plugins -> Top-right `+` (Import `.slxp`)**.
+7. Push a Git tag (e.g. `git tag v1.0.0 && git push --tags`) to publish your GitHub Release — `SuperLyricX-Plugins/submission` automatically validates and updates `index.json`!
 
 ## License & Automatic Copyright Headers
 
